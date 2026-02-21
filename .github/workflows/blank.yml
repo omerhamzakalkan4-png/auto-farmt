@@ -1,0 +1,70 @@
+-- MM2 Underground Smart Collector (English)
+-- Speed: 25 | Targets Nearest | Position: Underground
+
+local player = game.Players.LocalPlayer
+local MAX_SPEED = 25
+local UNDERGROUND_OFFSET = 6 -- How deep you are under the floor
+local collecting = true
+
+print("Underground Collector Active...")
+
+-- Function to find the nearest coin
+local function getNearestCoin()
+    local character = player.Character
+    local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+    if not rootPart then return nil end
+
+    local coinContainer = workspace:FindFirstChild("Normal") and workspace.Normal:FindFirstChild("CoinContainer")
+    local closestCoin = nil
+    local shortestDistance = math.huge
+
+    if coinContainer then
+        for _, coin in pairs(coinContainer:GetChildren()) do
+            if coin:IsA("BasePart") or coin:FindFirstChild("CoinVisual") then
+                local distance = (rootPart.Position - coin.Position).Magnitude
+                if distance < shortestDistance then
+                    shortestDistance = distance
+                    closestCoin = coin
+                end
+            end
+        end
+    end
+    return closestCoin
+end
+
+-- Main Loop
+task.spawn(function()
+    while collecting do
+        task.wait(0.1)
+        
+        local character = player.Character
+        local humanoid = character and character:FindFirstChild("Humanoid")
+        local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+        
+        if humanoid and rootPart then
+            humanoid.WalkSpeed = MAX_SPEED
+            
+            local targetCoin = getNearestCoin()
+            if targetCoin then
+                -- Target position is exactly under the coin
+                local targetPos = targetCoin.Position - Vector3.new(0, UNDERGROUND_OFFSET, 0)
+                
+                -- Move and force position to stay underground
+                rootPart.CFrame = CFrame.new(rootPart.Position, Vector3.new(targetPos.X, rootPart.Position.Y, targetPos.Z))
+                humanoid:MoveTo(targetPos)
+                
+                -- Anti-Fall (Prevents falling into the void)
+                if rootPart.Velocity.Y < -50 then
+                    rootPart.Velocity = Vector3.new(0, 0, 0)
+                end
+            end
+        end
+    end
+end)
+
+-- Notification
+game.StarterGui:SetCore("SendNotification", {
+    Title = "Underground Farm";
+    Text = "Safe & Invisible Mode Active";
+    Duration = 5;
+})
